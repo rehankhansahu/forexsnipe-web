@@ -18,10 +18,13 @@ import 'screens/ai_screen.dart';
 import 'screens/sources_screen.dart';
 import 'screens/quiz_screen.dart';
 import 'screens/lot_calculator_screen.dart';
+import 'services/notification_service.dart';
+import 'screens/seasonal_screen.dart';
 import 'widgets/common_widgets.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService().init();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
@@ -104,6 +107,7 @@ class _HomeShellState extends State<HomeShell> {
     _Tab(icon: Icons.people_alt,              label: 'COT'),
     _Tab(icon: Icons.calendar_month,          label: 'Calendar'),
     _Tab(icon: Icons.newspaper,               label: 'News'),
+    _Tab(icon: Icons.insights,                label: 'Seasonal'),
     _Tab(icon: Icons.bar_chart,                label: 'Open Int.'),
     _Tab(icon: Icons.sentiment_satisfied_alt, label: 'Sentiment'),
     _Tab(icon: Icons.quiz_outlined,            label: 'Quiz'),
@@ -111,12 +115,12 @@ class _HomeShellState extends State<HomeShell> {
   ];
 
   final _screens = const [
-    AiScreen(), LotCalculatorScreen(), CotScreen(), CalendarScreen(), NewsScreen(), OpenInterestScreen(),
+    AiScreen(), LotCalculatorScreen(), CotScreen(), CalendarScreen(), NewsScreen(), SeasonalScreen(), OpenInterestScreen(),
     SentimentScreen(), QuizScreen(), SourcesScreen(),
   ];
 
   final _titles = const [
-    'AI Analyst', 'Lot Calculator', 'COT Report', 'Economic Calendar', 'Market News', 'Open Interest',
+    'AI Analyst', 'Lot Calculator', 'COT Report', 'Economic Calendar', 'Market News', 'Seasonal Analysis', 'Open Interest',
     'Sentiment', 'Trading Quiz', 'Data Sources',
   ];
 
@@ -257,6 +261,9 @@ class _Tab {
   final String label;
   const _Tab({required this.icon, required this.label});
 }
+
+
+
 
 
 

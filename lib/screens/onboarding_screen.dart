@@ -77,6 +77,18 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         '\u{2705}  Fully offline \u{2014} works with\n      zero internet connection',
       ],
     ),
+    _OnboardPage(
+      emoji: '\u{1F4C8}',
+      title: 'Seasonal Analysis\nHistorical Tendencies',
+      color: Color(0xFF00D4FF),
+      points: [
+        '\u{2705}  About 13 years of monthly history\n      pulled live from Yahoo Finance',
+        '\u{2705}  Average % return per calendar\n      month for any instrument',
+        '\u{2705}  Shows what share of years were\n      bullish for that month',
+        '\u{2705}  Current month highlighted so you\n      know where you stand right now',
+        '\u{2705}  Historical tendency only \u{2014} not a\n      prediction of future results',
+      ],
+    ),
   ];
 
   @override
@@ -378,5 +390,6 @@ class _OnboardPage {
     required this.points,
   });
 }
+
 
 

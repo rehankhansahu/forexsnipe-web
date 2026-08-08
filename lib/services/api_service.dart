@@ -29,6 +29,33 @@ class ApiService {
   static const _goldApiKey        = String.fromEnvironment('GOLD_API_KEY');
   static const _myfxbookEmail     = String.fromEnvironment('MYFXBOOK_EMAIL');
   static const _myfxbookPassword  = String.fromEnvironment('MYFXBOOK_PASSWORD');
+  static const _fredKey = String.fromEnvironment('FRED_API_KEY');
+  static const _fredBase = 'https://api.stlouisfed.org/fred';
+
+  Future<List<Map<String, dynamic>>> getFredReleaseDates(int releaseId) async {
+    try {
+      final today = DateTime.now().toIso8601String().substring(0, 10);
+      final url = '$_fredBase/release/dates?release_id=$releaseId&api_key=$_fredKey&file_type=json&include_release_dates_with_no_data=true&sort_order=asc&realtime_start=$today&limit=3';
+      final res = await _client.get(Uri.parse(url), headers: _h).timeout(const Duration(seconds: 20));
+      if (res.statusCode == 200) {
+        final list = json.decode(res.body)['release_dates'] as List? ?? [];
+        return list.map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+    } catch (e) { print('FredDates: $e'); }
+    return [];
+  }
+
+  Future<List<Map<String, dynamic>>> getFredObservations(String seriesId) async {
+    try {
+      final url = '$_fredBase/series/observations?series_id=$seriesId&api_key=$_fredKey&file_type=json&sort_order=desc&limit=2';
+      final res = await _client.get(Uri.parse(url), headers: _h).timeout(const Duration(seconds: 20));
+      if (res.statusCode == 200) {
+        final list = json.decode(res.body)['observations'] as List? ?? [];
+        return list.map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+    } catch (e) { print('FredObs: $e'); }
+    return [];
+  }
 
   static const _frankfurter    = 'https://api.frankfurter.app';
   static const _exchangeRate   = 'https://open.er-api.com/v6/latest/USD';
@@ -294,6 +321,32 @@ class ApiService {
   }
 
   // ═══ STOCKS / INDICES / COMMODITIES / FUTURES ═══
+
+  Future<List<Map<String, dynamic>>> getYahooHistory(String symbol) async {
+    for (final base in [_yahoo, _yahoo2]) {
+      try {
+        final res = await _client
+            .get(Uri.parse('$base/$symbol?interval=1mo&range=15y'), headers: _h)
+            .timeout(const Duration(seconds: 25));
+        if (res.statusCode == 200) {
+          final result = json.decode(res.body)['chart']?['result'];
+          if (result != null && (result as List).isNotEmpty) {
+            final timestamps = result[0]['timestamp'] as List?;
+            final closes = result[0]['indicators']?['quote']?[0]?['close'] as List?;
+            if (timestamps == null || closes == null) return [];
+            final out = <Map<String, dynamic>>[];
+            for (var i = 0; i < timestamps.length; i++) {
+              if (closes[i] == null) continue;
+              final dt = DateTime.fromMillisecondsSinceEpoch((timestamps[i] as int) * 1000, isUtc: true);
+              out.add({'date': dt, 'close': (closes[i] as num).toDouble()});
+            }
+            return out;
+          }
+        }
+      } catch (e) { print('YahooHistory: $e'); }
+    }
+    return [];
+  }
 
   Future<Map<String, dynamic>> getYahooQuote(String symbol) async {
     for (final base in [_yahoo, _yahoo2]) {
@@ -668,6 +721,8 @@ Future<List<Map<String, dynamic>>> getReutersNews() async {
     return [];
   }
 }
+
+
 
 
 

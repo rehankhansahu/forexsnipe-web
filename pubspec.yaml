@@ -10,6 +10,8 @@ dependencies:
   flutter:
     sdk: flutter
   http: ^1.2.0
+  flutter_local_notifications: ^17.2.2
+  timezone: ^0.9.4
   shared_preferences: ^2.2.2
   provider: ^6.1.2
   fl_chart: ^0.68.0
@@ -28,3 +30,4 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+

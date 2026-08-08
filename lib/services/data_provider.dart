@@ -1,4 +1,6 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:timezone/timezone.dart' as tz;
+import 'notification_service.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -15,6 +17,75 @@ class DataProvider extends ChangeNotifier {
   final _rng = Random();
 
   List<ForexPair>     _pairs     = List.from(SampleData.pairs);
+  final _notif = NotificationService();
+  final Map<String, String> _lastActual = {};
+
+  String? _yahooSymbolFor(String pair, String category) {
+    switch (category) {
+      case 'Commodities':
+        const m = {
+          'XAU/USD':'GC=F','XAG/USD':'SI=F','PLATINUM':'PL=F','PALLADIUM':'PA=F',
+          'WTI OIL':'CL=F','BRENT':'BZ=F','NAT GAS':'NG=F','COPPER':'HG=F',
+          'WHEAT':'ZW=F','CORN':'ZC=F','COTTON':'CT=F','SOYBEANS':'ZS=F',
+          'SUGAR':'SB=F','COFFEE':'KC=F','COCOA':'CC=F','OATS':'ZO=F',
+          'LEAN HOGS':'HE=F','LIVE CATTLE':'LE=F','ROUGH RICE':'ZR=F','LUMBER':'LBS=F',
+        };
+        return m[pair];
+      case 'Indices':
+        const m = {
+          'S&P 500':'^GSPC','NASDAQ':'^IXIC','DOW JONES':'^DJI','FTSE 100':'^FTSE',
+          'DAX 40':'^GDAXI','NIKKEI':'^N225','CAC 40':'^FCHI','HANG SENG':'^HSI',
+          'ASX 200':'^AXJO','VIX':'^VIX','KOSPI':'^KS11','SENSEX':'^BSESN',
+          'BOVESPA':'^BVSP','TSX':'^GSPTSE','IBEX 35':'^IBEX','FTSE MIB':'FTSEMIB.MI',
+          'SMI':'^SSMI','AEX':'^AEX','STI':'^STI','SHANGHAI':'000001.SS',
+        };
+        return m[pair];
+      case 'Futures':
+        const m = {
+          'ES1! SPX':'ES=F','NQ1! NAS':'NQ=F','GC1! GOLD':'GC=F','CL1! OIL':'CL=F',
+          'ZB1! BOND':'ZB=F','SI1! SILV':'SI=F','HG1! COP':'HG=F','YM1! DOW':'YM=F',
+          'RTY1! RUS':'RTY=F','6E1! EUR':'6E=F','6B1! GBP':'6B=F','6J1! JPY':'6J=F',
+          'ZN1! 10Y':'ZN=F','ZF1! 5Y':'ZF=F','RB1! GAS':'RB=F','HO1! HEAT':'HO=F',
+          'PA1! PALL':'PA=F','PL1! PLAT':'PL=F','NG1! NGAS':'NG=F','ZS1! SOY':'ZS=F',
+        };
+        return m[pair];
+      case 'Stocks':
+        return pair;
+      case 'Forex':
+        final parts = pair.split('/');
+        if (parts.length == 2) return '${parts[0]}${parts[1]}=X';
+        return null;
+      case 'Crypto':
+        final parts = pair.split('/');
+        if (parts.length == 2) return '${parts[0]}-${parts[1]}';
+        return '$pair-USD';
+      default:
+        return null;
+    }
+  }
+
+  Future<Map<int, Map<String, dynamic>>> getSeasonality(String pair, String category) async {
+    final symbol = _yahooSymbolFor(pair, category);
+    if (symbol == null) return {};
+    final history = await _api.getYahooHistory(symbol);
+    if (history.length < 13) return {};
+    final byMonth = <int, List<double>>{};
+    for (var i = 1; i < history.length; i++) {
+      final prev = history[i - 1]['close'] as double;
+      final curr = history[i]['close'] as double;
+      if (prev <= 0) continue;
+      final pct = (curr - prev) / prev * 100;
+      final month = (history[i]['date'] as DateTime).month;
+      byMonth.putIfAbsent(month, () => []).add(pct);
+    }
+    final out = <int, Map<String, dynamic>>{};
+    byMonth.forEach((month, list) {
+      final avg = list.reduce((a, b) => a + b) / list.length;
+      final positive = list.where((v) => v > 0).length;
+      out[month] = {'avg': avg, 'positive': positive, 'total': list.length};
+    });
+    return out;
+  }
   List<NewsItem>      _news      = List.from(SampleData.news);
   List<WorldEvent>    _worldEvents = [];
   List<CalendarEvent> _calendar  = List.from(SampleData.calendar);
@@ -413,42 +484,103 @@ class DataProvider extends ChangeNotifier {
 
   Future<void> _fetchCalendar() async {
     try {
-      final raw = await _api.getEconomicCalendar();
-      if (raw.isEmpty) return;
       final events = <CalendarEvent>[];
-      for (final item in raw) {
-        final event    = item['event']    as String? ?? '';
-        final country  = item['country']  as String? ?? '';
-        final impact   = item['impact']   as String? ?? 'low';
-        final actual   = item['actual']   as String? ?? '';
-        final estimate = item['estimate'] as String? ?? '';
-        final prev     = item['prev']     as String? ?? '';
-        final timeStr  = item['time']     as String? ?? '00:00';
-        String il;
-        switch (impact.toLowerCase()) {
-          case 'high':   il = 'HIGH'; break;
-          case 'medium': il = 'MED';  break;
-          default:       il = 'LOW';
-        }
-        bool? ib;
-        if (actual.isNotEmpty && estimate.isNotEmpty) {
-          try {
-            final a = double.parse(actual.replaceAll('%','').replaceAll('K','').replaceAll('M','').replaceAll(',','').trim());
-            final e = double.parse(estimate.replaceAll('%','').replaceAll('K','').replaceAll('M','').replaceAll(',','').trim());
-            ib = a >= e;
-          } catch (_) {}
-        }
+      final now = DateTime.now();
+
+      // --- CPI (FRED release 10, series CPIAUCSL) ---
+      final cpiDates = await _api.getFredReleaseDates(10);
+      final cpiObs = await _api.getFredObservations('CPIAUCSL');
+      if (cpiDates.isNotEmpty && cpiObs.length >= 2) {
+        final latest = double.tryParse(cpiObs[0]['value'].toString()) ?? 0;
+        final prev = double.tryParse(cpiObs[1]['value'].toString()) ?? 0;
+        final nextDate = cpiDates.first['date'] as String? ?? '';
         events.add(CalendarEvent(
-          time:     timeStr.length >= 5 ? timeStr.substring(0, 5) : timeStr,
-          currency: country, event: event, impact: il,
-          actual:   actual.isEmpty   ? '' : actual,
-          forecast: estimate.isEmpty ? '' : estimate,
-          previous: prev.isEmpty     ? '' : prev,
-          isBetter: ib, category: 'Forex',
+          time: '$nextDate 08:30 ET', currency: 'USD', event: 'Consumer Price Index (CPI)',
+          impact: 'HIGH',
+          actual: cpiObs[0]['value'].toString(),
+          forecast: '',
+          previous: cpiObs[1]['value'].toString(),
+          isBetter: latest >= prev,
+          category: 'Forex',
         ));
       }
+
+      // --- NFP (FRED release 50, series PAYEMS) ---
+      final nfpDates = await _api.getFredReleaseDates(50);
+      final nfpObs = await _api.getFredObservations('PAYEMS');
+      if (nfpDates.isNotEmpty && nfpObs.length >= 2) {
+        final latest = double.tryParse(nfpObs[0]['value'].toString()) ?? 0;
+        final prev = double.tryParse(nfpObs[1]['value'].toString()) ?? 0;
+        final nextDate = nfpDates.first['date'] as String? ?? '';
+        events.add(CalendarEvent(
+          time: '$nextDate 08:30 ET', currency: 'USD', event: 'Non-Farm Payrolls (NFP)',
+          impact: 'HIGH',
+          actual: nfpObs[0]['value'].toString(),
+          forecast: '',
+          previous: nfpObs[1]['value'].toString(),
+          isBetter: latest >= prev,
+          category: 'Forex',
+        ));
+      }
+
+      // --- FOMC (official 2026 Fed calendar, hardcoded - Fed publishes this a year ahead) ---
+      const fomcDates2026 = [
+        '2026-01-28', '2026-03-18', '2026-04-29', '2026-06-17',
+        '2026-07-29', '2026-09-16', '2026-10-28', '2026-12-09',
+      ];
+      String nextFomc = '';
+      for (final d in fomcDates2026) {
+        if (DateTime.parse(d).isAfter(now.subtract(const Duration(days: 1)))) { nextFomc = d; break; }
+      }
+      final fedObs = await _api.getFredObservations('FEDFUNDS');
+      String fedActual = '', fedPrev = '';
+      if (fedObs.length >= 2) {
+        fedActual = fedObs[0]['value'].toString();
+        fedPrev = fedObs[1]['value'].toString();
+      }
+      if (nextFomc.isNotEmpty) {
+        events.add(CalendarEvent(
+          time: '$nextFomc 14:00 ET', currency: 'USD', event: 'FOMC Rate Decision',
+          impact: 'HIGH',
+          actual: fedActual,
+          forecast: '',
+          previous: fedPrev,
+          isBetter: null,
+          category: 'Forex',
+        ));
+      }
+
       if (events.isNotEmpty) {
-        final other = SampleData.calendar.where((e) => e.category != 'Forex').toList();
+        final watched = ['Consumer Price Index (CPI)', 'Non-Farm Payrolls (NFP)', 'FOMC Rate Decision'];
+        for (final e in events) {
+          if (!watched.contains(e.event)) continue;
+          final id = e.event.hashCode & 0x7fffffff;
+          try {
+            final parts = e.time.split(' ');
+            if (parts.length >= 2) {
+              final dp = parts[0].split('-').map(int.parse).toList();
+              final tp = parts[1].split(':').map(int.parse).toList();
+              final ny = tz.getLocation('America/New_York');
+              final dt = tz.TZDateTime(ny, dp[0], dp[1], dp[2], tp[0], tp[1]);
+              final reminderTime = dt.subtract(const Duration(minutes: 30));
+              _notif.scheduleReminder(id, '${e.event} in 30 min', 'High-impact USD event releasing soon.', reminderTime);
+            }
+          } catch (_) {}
+          if (e.actual.isNotEmpty) {
+            final prevSeen = _lastActual[e.event];
+            if (prevSeen != e.actual) {
+              _lastActual[e.event] = e.actual;
+              if (prevSeen != null) {
+                String verdict = 'Mixed vs prior reading';
+                if (e.isBetter == true) verdict = 'Higher than prior reading';
+                if (e.isBetter == false) verdict = 'Lower than prior reading';
+                _notif.showNow(id + 1, '${e.event} released',
+                    'Actual: ${e.actual} (prev: ${e.previous}) - $verdict. FRED has no consensus forecast, so this compares to the prior reading, not analyst estimates.');
+              }
+            }
+          }
+        }
+        final other = SampleData.calendar.where((e) => !watched.contains(e.event)).toList();
         _calendar = [...events, ...other];
         _apiStatus['calendar'] = true;
         notifyListeners();
@@ -792,6 +924,9 @@ class DataProvider extends ChangeNotifier {
     super.dispose();
   }
 }
+
+
+
 
 
 
