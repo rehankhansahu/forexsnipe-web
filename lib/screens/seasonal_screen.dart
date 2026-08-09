@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
 import '../services/data_provider.dart';
 import '../theme/app_theme.dart';
@@ -120,6 +121,96 @@ class _SeasonalScreenState extends State<SeasonalScreen> {
                   style: TextStyle(fontSize: 10.5, color: isDark ? AppColors.mutedDark : AppColors.mutedLight))),
             ])),
             const SizedBox(height: 14),
+            FutureBuilder<Map<String, dynamic>>(
+              key: ValueKey('seasoncotidx_$_pair'),
+              future: context.read<DataProvider>().getCotIndices(_pair!),
+              builder: (ctx, snap) {
+                final data = snap.data ?? {};
+                if (data.isEmpty) return const SizedBox.shrink();
+                final cotIndex = data['cotIndex'] as double?;
+                final wilco = data['wilcoIndex'] as double?;
+                final divergence = data['divergence'] as String? ?? 'Neutral';
+                Color c(double? v) {
+                  if (v == null) return AppColors.mutedDark;
+                  if (v >= 80) return AppColors.red;
+                  if (v <= 20) return AppColors.green;
+                  return AppColors.gold;
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: GlowCard(
+                    glowColor: AppColors.gold,
+                    padding: const EdgeInsets.all(14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('COT POSITIONING (INSTITUTIONAL)', style: TextStyle(fontSize: 10, letterSpacing: 1.5,
+                          fontWeight: FontWeight.w700, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        Expanded(child: Column(children: [
+                          Text(cotIndex != null ? '${cotIndex.toStringAsFixed(0)}%' : '--',
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: c(cotIndex), fontFamily: 'monospace')),
+                          Text('COT Index (Speculators)', textAlign: TextAlign.center, style: TextStyle(fontSize: 9, color: c(cotIndex))),
+                        ])),
+                        Expanded(child: Column(children: [
+                          Text(wilco != null ? '${wilco.toStringAsFixed(0)}%' : '--',
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: c(wilco), fontFamily: 'monospace')),
+                          Text('Wil-Co Index (Hedgers)', textAlign: TextAlign.center, style: TextStyle(fontSize: 9, color: c(wilco))),
+                        ])),
+                      ]),
+                      if ((data['history'] as List?)?.isNotEmpty == true) ...[
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          height: 150,
+                          child: LineChart(
+                            LineChartData(
+                              minY: 0, maxY: 100,
+                              gridData: FlGridData(show: true, horizontalInterval: 25, drawVerticalLine: false,
+                                  getDrawingHorizontalLine: (v) => FlLine(color: (isDark ? Colors.white : Colors.black).withOpacity(0.06), strokeWidth: 1)),
+                              titlesData: FlTitlesData(
+                                rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                                topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                                bottomTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                                leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 30, interval: 25,
+                                    getTitlesWidget: (v, meta) => Text(v.toInt().toString(), style: TextStyle(fontSize: 9, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)))),
+                              ),
+                              borderData: FlBorderData(show: false),
+                              lineTouchData: const LineTouchData(enabled: false),
+                              lineBarsData: [
+                                LineChartBarData(
+                                  spots: List.generate((data['history'] as List).length, (i) => FlSpot(i.toDouble(), ((data['history'] as List)[i]['cotIndex'] as double?) ?? 0)),
+                                  isCurved: false, color: AppColors.cyan, barWidth: 2, dotData: const FlDotData(show: false)),
+                                LineChartBarData(
+                                  spots: List.generate((data['history'] as List).length, (i) => FlSpot(i.toDouble(), ((data['history'] as List)[i]['cotRsi26'] as double?) ?? 0)),
+                                  isCurved: false, color: AppColors.red, barWidth: 2, dotData: const FlDotData(show: false)),
+                                LineChartBarData(
+                                  spots: List.generate((data['history'] as List).length, (i) => FlSpot(i.toDouble(), ((data['history'] as List)[i]['wilcoIndex'] as double?) ?? 0)),
+                                  isCurved: false, color: AppColors.green, barWidth: 2, dotData: const FlDotData(show: false)),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(children: [
+                          Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.cyan)),
+                          const SizedBox(width: 4),
+                          Text('COT Index', style: TextStyle(fontSize: 9, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)),
+                          const SizedBox(width: 10),
+                          Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.red)),
+                          const SizedBox(width: 4),
+                          Text('RSI 26w', style: TextStyle(fontSize: 9, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)),
+                          const SizedBox(width: 10),
+                          Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.green)),
+                          const SizedBox(width: 4),
+                          Text('Wil-Co', style: TextStyle(fontSize: 9, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)),
+                        ]),
+                      ],
+                      const SizedBox(height: 8),
+                      Text(divergence, style: const TextStyle(fontSize: 11, color: AppColors.gold, fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                );
+              },
+            ),
             ...List.generate(12, (idx) {
               final m = idx + 1;
               final stat = _data[m];
@@ -176,3 +267,5 @@ class _SeasonalScreenState extends State<SeasonalScreen> {
     );
   }
 }
+
+

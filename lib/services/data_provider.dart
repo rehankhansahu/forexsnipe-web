@@ -20,6 +20,102 @@ class DataProvider extends ChangeNotifier {
   final _notif = NotificationService();
   final Map<String, String> _lastActual = {};
 
+  static const _cotExactNames = {
+    'EUR/USD': 'EURO FX - CHICAGO MERCANTILE EXCHANGE',
+    'GBP/USD': 'BRITISH POUND - CHICAGO MERCANTILE EXCHANGE',
+    'USD/JPY': 'JAPANESE YEN - CHICAGO MERCANTILE EXCHANGE',
+    'AUD/USD': 'AUSTRALIAN DOLLAR - CHICAGO MERCANTILE EXCHANGE',
+    'USD/CAD': 'CANADIAN DOLLAR - CHICAGO MERCANTILE EXCHANGE',
+    'USD/CHF': 'SWISS FRANC - CHICAGO MERCANTILE EXCHANGE',
+    'NZD/USD': 'NEW ZEALAND DOLLAR - CHICAGO MERCANTILE EXCHANGE',
+    'USD/MXN': 'MEXICAN PESO - CHICAGO MERCANTILE EXCHANGE',
+    'USD/ZAR': 'SOUTH AFRICAN RAND - CHICAGO MERCANTILE EXCHANGE',
+    'USD/BRL': 'BRAZILIAN REAL - CHICAGO MERCANTILE EXCHANGE',
+    'XAU/USD': 'GOLD - COMMODITY EXCHANGE INC.',
+    'XAG/USD': 'SILVER - COMMODITY EXCHANGE INC.',
+    'WTI OIL': 'WTI FINANCIAL CRUDE OIL - NEW YORK MERCANTILE EXCHANGE',
+    'WHEAT': 'WHEAT-SRW - CHICAGO BOARD OF TRADE',
+    'CORN': 'CORN - CHICAGO BOARD OF TRADE',
+    'PALLADIUM': 'PALLADIUM - NEW YORK MERCANTILE EXCHANGE',
+    'SOYBEANS': 'SOYBEANS - CHICAGO BOARD OF TRADE',
+    'SUGAR': 'SUGAR NO. 11 - ICE FUTURES U.S.',
+    'COFFEE': 'COFFEE C - ICE FUTURES U.S.',
+    'COCOA': 'COCOA - ICE FUTURES U.S.',
+    'LEAN HOGS': 'LEAN HOGS - CHICAGO MERCANTILE EXCHANGE',
+    'LIVE CATTLE': 'LIVE CATTLE - CHICAGO MERCANTILE EXCHANGE',
+    'ROUGH RICE': 'ROUGH RICE - CHICAGO BOARD OF TRADE',
+    'LUMBER': 'LUMBER - CHICAGO MERCANTILE EXCHANGE',
+  };
+
+  Future<Map<String, dynamic>> getCotIndices(String pair) async {
+    final exactName = _cotExactNames[pair];
+    if (exactName == null) return {};
+    final raw = await _api.getCotHistoryExact(exactName);
+    if (raw.length < 27) return {};
+
+    int pi(dynamic v) => int.tryParse(v?.toString().replaceAll(',', '') ?? '0') ?? 0;
+    final chrono = raw.reversed.toList();
+    final ncNet = <double>[];
+    final commNet = <double>[];
+    final dates = <String>[];
+    for (final item in chrono) {
+      final ncL = pi(item['noncomm_positions_long_all']);
+      final ncS = pi(item['noncomm_positions_short_all']);
+      final cL  = pi(item['comm_positions_long_all']);
+      final cS  = pi(item['comm_positions_short_all']);
+      ncNet.add((ncL - ncS).toDouble());
+      commNet.add((cL - cS).toDouble());
+      dates.add(item['report_date_as_yyyy_mm_dd']?.toString() ?? '');
+    }
+
+    double? indexOf(List<double> series, int lookback) {
+      if (series.length < lookback || lookback == 0) return null;
+      final window = series.sublist(series.length - lookback);
+      final curr = window.last;
+      final mn = window.reduce((a, b) => a < b ? a : b);
+      final mx = window.reduce((a, b) => a > b ? a : b);
+      if (mx == mn) return 50.0;
+      return (curr - mn) / (mx - mn) * 100;
+    }
+
+    final longLookback = ncNet.length < 156 ? ncNet.length : 156;
+    final cotIndex   = indexOf(ncNet, longLookback);
+    final cotRsi26   = indexOf(ncNet, 26);
+    final cotRsi52   = indexOf(ncNet, 52);
+    final wilcoIndex = indexOf(commNet, longLookback);
+
+    String divergence = 'Neutral';
+    if (cotIndex != null && wilcoIndex != null) {
+      if (cotIndex > 80 && wilcoIndex < 20) {
+        divergence = 'Extreme divergence - historically a TOP zone';
+      } else if (cotIndex < 20 && wilcoIndex > 80) {
+        divergence = 'Extreme divergence - historically a BOTTOM zone';
+      } else if ((cotIndex - wilcoIndex).abs() < 15 && cotIndex > 35 && cotIndex < 65) {
+        divergence = 'Convergence - historically a reversal watch zone';
+      }
+    }
+
+    final historySeries = <Map<String, dynamic>>[];
+    final startIdx = ncNet.length > 78 ? ncNet.length - 78 : 27;
+    for (var i = startIdx; i < ncNet.length; i++) {
+      final w = ncNet.sublist(0, i + 1);
+      final wc = commNet.sublist(0, i + 1);
+      final lb = w.length < 156 ? w.length : 156;
+      final idxLong = indexOf(w, lb);
+      final idx26 = indexOf(w, 26);
+      final idxWilco = indexOf(wc, lb);
+      if (idxLong != null && idx26 != null) {
+        historySeries.add({'date': dates[i], 'cotIndex': idxLong, 'cotRsi26': idx26, 'wilcoIndex': idxWilco});
+      }
+    }
+
+    return {
+      'cotIndex': cotIndex, 'cotRsi26': cotRsi26, 'cotRsi52': cotRsi52,
+      'wilcoIndex': wilcoIndex, 'divergence': divergence,
+      'weeksOfData': ncNet.length, 'history': historySeries,
+    };
+  }
+
   String? _yahooSymbolFor(String pair, String category) {
     switch (category) {
       case 'Commodities':
@@ -601,7 +697,7 @@ class DataProvider extends ChangeNotifier {
       }));
       list.addAll(_parseCot(await _api.getCommodityCot(), 'Commodities', {
         'GOLD': 'XAU/USD', 'SILVER': 'XAG/USD',
-        'CRUDE OIL': 'WTI OIL', 'WHEAT': 'WHEAT', 'CORN': 'CORN',
+        'WTI FINANCIAL CRUDE OIL': 'WTI OIL', 'WHEAT-SRW': 'WHEAT', 'CORN': 'CORN',
         'PALLADIUM': 'PALLADIUM', 'SOYBEAN': 'SOYBEANS', 'SUGAR': 'SUGAR',
         'COFFEE': 'COFFEE', 'COCOA': 'COCOA', 'OATS': 'OATS',
         'LEAN HOGS': 'LEAN HOGS', 'LIVE CATTLE': 'LIVE CATTLE',
@@ -636,7 +732,7 @@ class DataProvider extends ChangeNotifier {
       try {
         final name = (item['market_and_exchange_names'] as String? ?? '').toUpperCase();
         if (name.contains('XRATE')) continue; // skip cross-rate contracts (e.g. EURO FX/BRITISH POUND XRATE)
-        if (name.contains('MICRO') || name.contains('PAX') || name.contains('PERP') || name.contains('COINBASE')) continue; // skip micro/crypto-collateralized variant contracts (e.g. PAX GOLD PERP, MICRO GOLD)
+        if (name.contains('MICRO') || name.contains('PAX') || name.contains('PERP') || name.contains('COINBASE') || name.contains('MINI') || name.contains('ICE FUTURES EUROPE') || name.contains('1ST LINE')) continue; // skip micro/crypto-collateralized variant contracts (e.g. PAX GOLD PERP, MICRO GOLD)
         String? pair;
         nameMap.forEach((k, v) { if (name.contains(k.toUpperCase()) && pair == null) pair = v; });
         if (pair == null || seen.contains(pair)) continue;
@@ -924,6 +1020,10 @@ class DataProvider extends ChangeNotifier {
     super.dispose();
   }
 }
+
+
+
+
 
 
 

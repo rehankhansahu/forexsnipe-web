@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../theme/app_theme.dart';
 import '../models/models.dart';
 import '../models/sample_data.dart';
@@ -188,6 +189,123 @@ class _CotScreenState extends State<CotScreen> {
             ]),
             const SizedBox(height: 16),
 
+            // COT Index / RSI / Wil-Co Index
+            FutureBuilder<Map<String, dynamic>>(
+              key: ValueKey('cotidx_${cot.pair}'),
+              future: dp.getCotIndices(cot.pair),
+              builder: (ctx, snap) {
+                if (snap.connectionState == ConnectionState.waiting) {
+                  return GlowCard(padding: const EdgeInsets.all(18), child: Row(children: [
+                    const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    const SizedBox(width: 12),
+                    Text('Loading COT Index...', style: TextStyle(fontSize: 12, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)),
+                  ]));
+                }
+                final data = snap.data ?? {};
+                if (data.isEmpty) return const SizedBox.shrink();
+                final cotIndex = data['cotIndex'] as double?;
+                final rsi26 = data['cotRsi26'] as double?;
+                final rsi52 = data['cotRsi52'] as double?;
+                final wilco = data['wilcoIndex'] as double?;
+                final divergence = data['divergence'] as String? ?? 'Neutral';
+                final weeks = data['weeksOfData'] as int? ?? 0;
+
+                Color badgeColor(double? v) {
+                  if (v == null) return AppColors.mutedDark;
+                  if (v >= 80) return AppColors.red;
+                  if (v <= 20) return AppColors.green;
+                  return AppColors.gold;
+                }
+
+                Widget badge(String label, double? v) {
+                  return Expanded(child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(color: badgeColor(v).withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+                    child: Column(children: [
+                      Text(v != null ? '${v.toStringAsFixed(0)}%' : '--',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: badgeColor(v), fontFamily: 'monospace')),
+                      const SizedBox(height: 2),
+                      Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 9, color: badgeColor(v))),
+                    ]),
+                  ));
+                }
+
+                return GlowCard(
+                  glowColor: color,
+                  padding: const EdgeInsets.all(18),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Text('COT INDEX & RSI', style: TextStyle(fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w700, color: color)),
+                      const Spacer(),
+                      Text('$weeks wks', style: TextStyle(fontSize: 9, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)),
+                    ]),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      badge('COT Index (3yr)', cotIndex),
+                      badge('RSI 26wk', rsi26),
+                      badge('RSI 52wk', rsi52),
+                      badge('Wil-Co', wilco),
+                    ]),
+                    if ((data['history'] as List?)?.isNotEmpty == true) ...[
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        height: 160,
+                        child: LineChart(
+                          LineChartData(
+                            minY: 0, maxY: 100,
+                            gridData: FlGridData(show: true, horizontalInterval: 25, drawVerticalLine: false,
+                                getDrawingHorizontalLine: (v) => FlLine(color: (isDark ? Colors.white : Colors.black).withOpacity(0.06), strokeWidth: 1)),
+                            titlesData: FlTitlesData(
+                              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              bottomTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 30, interval: 25,
+                                  getTitlesWidget: (v, meta) => Text(v.toInt().toString(), style: TextStyle(fontSize: 9, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)))),
+                            ),
+                            borderData: FlBorderData(show: false),
+                            lineTouchData: const LineTouchData(enabled: false),
+                            lineBarsData: [
+                              LineChartBarData(
+                                spots: List.generate((data['history'] as List).length, (i) => FlSpot(i.toDouble(), ((data['history'] as List)[i]['cotIndex'] as double?) ?? 0)),
+                                isCurved: false, color: AppColors.cyan, barWidth: 2, dotData: const FlDotData(show: false)),
+                              LineChartBarData(
+                                spots: List.generate((data['history'] as List).length, (i) => FlSpot(i.toDouble(), ((data['history'] as List)[i]['cotRsi26'] as double?) ?? 0)),
+                                isCurved: false, color: AppColors.red, barWidth: 2, dotData: const FlDotData(show: false)),
+                              LineChartBarData(
+                                spots: List.generate((data['history'] as List).length, (i) => FlSpot(i.toDouble(), ((data['history'] as List)[i]['wilcoIndex'] as double?) ?? 0)),
+                                isCurved: false, color: AppColors.green, barWidth: 2, dotData: const FlDotData(show: false)),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.cyan)),
+                        const SizedBox(width: 4),
+                        Text('COT Index', style: TextStyle(fontSize: 9, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)),
+                        const SizedBox(width: 10),
+                        Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.red)),
+                        const SizedBox(width: 4),
+                        Text('RSI 26w', style: TextStyle(fontSize: 9, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)),
+                        const SizedBox(width: 10),
+                        Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.green)),
+                        const SizedBox(width: 4),
+                        Text('Wil-Co', style: TextStyle(fontSize: 9, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)),
+                      ]),
+                    ],
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(color: AppColors.gold.withOpacity(0.08), borderRadius: BorderRadius.circular(8)),
+                      child: Text(divergence, style: TextStyle(fontSize: 11, color: AppColors.gold, fontWeight: FontWeight.w600)),
+                    ),
+                  ]),
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+
             // Bars
             GlowCard(
               glowColor: color,
@@ -281,6 +399,8 @@ class _DonutPainter extends CustomPainter {
 
   @override bool shouldRepaint(_DonutPainter old) => old.pct != pct;
 }
+
+
 
 
 

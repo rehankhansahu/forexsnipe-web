@@ -464,6 +464,16 @@ class ApiService {
     return [];
   }
 
+  Future<List<Map<String, dynamic>>> getCotHistoryExact(String exactName) async {
+    try {
+      final where = Uri.encodeComponent("market_and_exchange_names = '$exactName'");
+      final url = 'https://publicreporting.cftc.gov/resource/6dca-aqww.json?\$where=$where&\$limit=160&\$order=report_date_as_yyyy_mm_dd DESC';
+      final res = await _client.get(Uri.parse(url), headers: _h).timeout(const Duration(seconds: 25));
+      if (res.statusCode == 200) return (json.decode(res.body) as List).map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (e) { print('CotHistory: $e'); }
+    return [];
+  }
+
   Future<List<Map<String, dynamic>>> getForexCot() async {
     try {
       final where = Uri.encodeComponent("market_and_exchange_names like '%EURO FX%' OR market_and_exchange_names like '%BRITISH POUND%' OR market_and_exchange_names like '%JAPANESE YEN%' OR market_and_exchange_names like '%AUSTRALIAN DOLLAR%' OR market_and_exchange_names like '%CANADIAN DOLLAR%' OR market_and_exchange_names like '%SWISS FRANC%' OR market_and_exchange_names like '%NEW ZEALAND DOLLAR%' OR market_and_exchange_names like '%MEXICAN PESO%' OR market_and_exchange_names like '%SOUTH AFRICAN RAND%' OR market_and_exchange_names like '%BRAZILIAN REAL%' OR market_and_exchange_names like '%INDIAN RUPEE%'"); final url = 'https://publicreporting.cftc.gov/resource/6dca-aqww.json?\$where=$where&\$limit=30&\$order=report_date_as_yyyy_mm_dd DESC';
@@ -721,6 +731,8 @@ Future<List<Map<String, dynamic>>> getReutersNews() async {
     return [];
   }
 }
+
+
 
 
 

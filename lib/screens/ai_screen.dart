@@ -229,6 +229,9 @@ class _AiScreenState extends State<AiScreen> {
     if (t.contains('seasonal') || t.contains('seasonality')) {
       return 'Seasonal Analysis in ForexSnipe:\n\nFind it in the bottom nav bar (Seasonal tab)\n\nHow it works:\n- Pick a category (Forex, Indices, Stocks, Crypto, Commodities, Futures) then an instrument\n- The app pulls about 13 years of monthly closing prices live from Yahoo Finance\n- It calculates the average % return for each calendar month, plus what share of those years were positive (bullish)\n- The current month is highlighted so you can see where you stand right now\n\nWhat it is NOT:\n- Not a prediction. It shows historical tendency only, based on past years - past patterns do not guarantee future results\n- Data updates automatically every time you open it (not a static snapshot)\n\nUse it alongside COT, Sentiment, and fundamentals rather than on its own.';
     }
+    if (t.contains('cot index') || t.contains('wil-co') || t.contains('wilco') || t.contains('williams commercial') || t.contains('cot rsi')) {
+      return 'COT Index, COT RSI & Wil-Co Index:\n\nFind these on the COT tab (below the donut chart) and the Seasonal tab, for any instrument with CFTC coverage.\n\nWhat they measure:\n- These normalize current Non-Commercial (speculator) or Commercial (hedger) net positioning against its own historical range, similar to how RSI normalizes price\n- Formula: (Current Net - Lowest Net in period) / (Highest Net - Lowest Net in period) x 100\n- Result is 0-100%. Near 100% = positioning near a historical extreme long. Near 0% = positioning near a historical extreme short\n\nThe metrics shown:\n- COT Index (3yr) - Non-Commercial net, normalized over roughly the last 3 years of weekly data\n- COT RSI 26wk / 52wk - same idea over shorter 26 and 52 week windows\n- Wil-Co Index - the same calculation applied to Commercial (hedger) net positioning instead, based on Larry Williams original Commercial Index\n\nHow it is traditionally read:\n- A possible TOP is anticipated when speculators are near 100% and hedgers are near 0% at the same time (extreme divergence)\n- A possible BOTTOM is anticipated when speculators are near 0% and hedgers are near 100%\n- When both indices converge toward the middle, that is sometimes watched as a reversal zone\n\nImportant: this shows historical positioning extremes, not a guaranteed reversal signal. Always confirm with price action and other tools.';
+    }
     if (t.contains('lot size') || t.contains('lot ')) {
       return 'Lot Sizes in Forex:\n\n• Standard Lot = 100,000 units of base currency\n• Mini Lot = 10,000 units\n• Micro Lot = 1,000 units\n• Nano Lot = 100 units (offered by some brokers)\n• Smaller lot sizes allow finer position sizing for proper risk management\n• Beginners should generally start with micro or mini lots\n\nUse the Lot Calc tab in this app to compute your exact position size - enter your balance, risk %, and stop loss (in pips or as an entry/SL price range), and it calculates lots for you automatically using live prices, or you can enter a pip value manually.';
     }
@@ -391,6 +394,7 @@ class _TypingIndicatorState extends State<_TypingIndicator> with SingleTickerPro
       AnimatedBuilder(animation:_a,builder:(_,__)=>Row(children:List.generate(3,(i)=>Container(width:8,height:8,margin:const EdgeInsets.only(right:4),decoration:BoxDecoration(shape:BoxShape.circle,color:AppColors.green.withOpacity(0.3+0.7*_a.value)))))),
     ]));
 }
+
 
 
 
