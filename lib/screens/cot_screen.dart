@@ -15,6 +15,7 @@ class CotScreen extends StatefulWidget {
 
 class _CotScreenState extends State<CotScreen> {
   String _category = 'Forex';
+  String _cotView = 'Overview';
   int _selected = 0;
 
   final _categories = ['Forex','Indices','Stocks','Crypto','Commodities','Futures'];
@@ -60,6 +61,40 @@ class _CotScreenState extends State<CotScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const SectionHeader(label: 'CFTC.GOV · Barchart · CME Group', title: 'COT', titleAccent: 'Report'),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: GestureDetector(
+              onTap: () => setState(() => _cotView = 'Overview'),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _cotView == 'Overview' ? AppColors.cyan.withOpacity(0.12) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: _cotView == 'Overview' ? AppColors.cyan : (isDark ? AppColors.navyBorder : AppColors.lightBorder)),
+                ),
+                child: Text('Overview', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+                    color: _cotView == 'Overview' ? AppColors.cyan : (isDark ? AppColors.mutedDark : AppColors.mutedLight))),
+              ),
+            )),
+            const SizedBox(width: 8),
+            Expanded(child: GestureDetector(
+              onTap: () => setState(() => _cotView = 'Index Chart'),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _cotView == 'Index Chart' ? AppColors.cyan.withOpacity(0.12) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: _cotView == 'Index Chart' ? AppColors.cyan : (isDark ? AppColors.navyBorder : AppColors.lightBorder)),
+                ),
+                child: Text('Index Chart', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+                    color: _cotView == 'Index Chart' ? AppColors.cyan : (isDark ? AppColors.mutedDark : AppColors.mutedLight))),
+              ),
+            )),
+          ]),
 
           // Category chips
           SizedBox(
@@ -152,6 +187,7 @@ class _CotScreenState extends State<CotScreen> {
             ),
             const SizedBox(height: 16),
 
+            if (_cotView == 'Overview') ...[
             // Donut + Stats
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
@@ -189,6 +225,8 @@ class _CotScreenState extends State<CotScreen> {
             ]),
             const SizedBox(height: 16),
 
+            ],
+            if (_cotView == 'Index Chart') ...[
             // COT Index / RSI / Wil-Co Index
             FutureBuilder<Map<String, dynamic>>(
               key: ValueKey('cotidx_${cot.pair}'),
@@ -249,36 +287,65 @@ class _CotScreenState extends State<CotScreen> {
                     ]),
                     if ((data['history'] as List?)?.isNotEmpty == true) ...[
                       const SizedBox(height: 14),
-                      SizedBox(
-                        height: 160,
-                        child: LineChart(
-                          LineChartData(
-                            minY: 0, maxY: 100,
-                            gridData: FlGridData(show: true, horizontalInterval: 25, drawVerticalLine: false,
-                                getDrawingHorizontalLine: (v) => FlLine(color: (isDark ? Colors.white : Colors.black).withOpacity(0.06), strokeWidth: 1)),
-                            titlesData: FlTitlesData(
-                              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                              bottomTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                              leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 30, interval: 25,
-                                  getTitlesWidget: (v, meta) => Text(v.toInt().toString(), style: TextStyle(fontSize: 9, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)))),
+                      Builder(builder: (context) {
+                        final history = data['history'] as List;
+                        String fmtDate(int i) {
+                          if (i < 0 || i >= history.length) return '';
+                          final raw = (history[i]['date'] as String?) ?? '';
+                          if (raw.length < 10) return '';
+                          final parts = raw.substring(0, 10).split('-');
+                          if (parts.length != 3) return '';
+                          return '${parts[1]}/${parts[2]}';
+                        }
+                        final labelInterval = (history.length / 4).ceilToDouble();
+                        return SizedBox(
+                          height: 180,
+                          child: LineChart(
+                            LineChartData(
+                              minY: 0, maxY: 100,
+                              gridData: FlGridData(show: true, horizontalInterval: 25, drawVerticalLine: false,
+                                  getDrawingHorizontalLine: (v) => FlLine(color: (isDark ? Colors.white : Colors.black).withOpacity(0.06), strokeWidth: 1)),
+                              titlesData: FlTitlesData(
+                                rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                                topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                                bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 24, interval: labelInterval,
+                                    getTitlesWidget: (v, meta) => Padding(
+                                      padding: const EdgeInsets.only(top: 6),
+                                      child: Text(fmtDate(v.toInt()), style: TextStyle(fontSize: 8, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)),
+                                    ))),
+                                leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 30, interval: 25,
+                                    getTitlesWidget: (v, meta) => Text(v.toInt().toString(), style: TextStyle(fontSize: 9, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)))),
+                              ),
+                              borderData: FlBorderData(show: false),
+                              lineTouchData: LineTouchData(
+                                enabled: true,
+                                touchTooltipData: LineTouchTooltipData(
+                                  getTooltipItems: (spots) => spots.map((s) {
+                                    final label = s.barIndex == 0 ? 'COT Index' : s.barIndex == 1 ? 'RSI 26w' : 'Wil-Co';
+                                    return LineTooltipItem('$label: ${s.y.toStringAsFixed(0)}%\n${fmtDate(s.x.toInt())}',
+                                        TextStyle(fontSize: 10, color: s.bar.color ?? Colors.white, fontWeight: FontWeight.w700));
+                                  }).toList(),
+                                ),
+                                getTouchedSpotIndicator: (barData, indicators) => indicators.map((i) => TouchedSpotIndicatorData(
+                                  FlLine(color: (isDark ? Colors.white : Colors.black).withOpacity(0.3), strokeWidth: 1, dashArray: [4, 4]),
+                                  FlDotData(show: true, getDotPainter: (spot, pct, bar, idx) => FlDotCirclePainter(radius: 3, color: bar.color ?? Colors.white, strokeWidth: 0)),
+                                )).toList(),
+                              ),
+                              lineBarsData: [
+                                LineChartBarData(
+                                  spots: List.generate(history.length, (i) => FlSpot(i.toDouble(), (history[i]['cotIndex'] as double?) ?? 0)),
+                                  isCurved: false, color: AppColors.cyan, barWidth: 2, dotData: const FlDotData(show: false)),
+                                LineChartBarData(
+                                  spots: List.generate(history.length, (i) => FlSpot(i.toDouble(), (history[i]['cotRsi26'] as double?) ?? 0)),
+                                  isCurved: false, color: AppColors.red, barWidth: 2, dotData: const FlDotData(show: false)),
+                                LineChartBarData(
+                                  spots: List.generate(history.length, (i) => FlSpot(i.toDouble(), (history[i]['wilcoIndex'] as double?) ?? 0)),
+                                  isCurved: false, color: AppColors.green, barWidth: 2, dotData: const FlDotData(show: false)),
+                              ],
                             ),
-                            borderData: FlBorderData(show: false),
-                            lineTouchData: const LineTouchData(enabled: false),
-                            lineBarsData: [
-                              LineChartBarData(
-                                spots: List.generate((data['history'] as List).length, (i) => FlSpot(i.toDouble(), ((data['history'] as List)[i]['cotIndex'] as double?) ?? 0)),
-                                isCurved: false, color: AppColors.cyan, barWidth: 2, dotData: const FlDotData(show: false)),
-                              LineChartBarData(
-                                spots: List.generate((data['history'] as List).length, (i) => FlSpot(i.toDouble(), ((data['history'] as List)[i]['cotRsi26'] as double?) ?? 0)),
-                                isCurved: false, color: AppColors.red, barWidth: 2, dotData: const FlDotData(show: false)),
-                              LineChartBarData(
-                                spots: List.generate((data['history'] as List).length, (i) => FlSpot(i.toDouble(), ((data['history'] as List)[i]['wilcoIndex'] as double?) ?? 0)),
-                                isCurved: false, color: AppColors.green, barWidth: 2, dotData: const FlDotData(show: false)),
-                            ],
                           ),
-                        ),
-                      ),
+                        );
+                      }),
                       const SizedBox(height: 8),
                       Row(children: [
                         Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.cyan)),
@@ -304,8 +371,10 @@ class _CotScreenState extends State<CotScreen> {
                 );
               },
             ),
+          ],
             const SizedBox(height: 16),
 
+            if (_cotView == 'Overview') ...[
             // Bars
             GlowCard(
               glowColor: color,
@@ -335,6 +404,7 @@ class _CotScreenState extends State<CotScreen> {
               _ExplainRow('\u{1F7E1} Small Traders',   'Retail - contrarian signal at extremes'),
               _ExplainRow('\u{1F4CA} Net Position',    'Increasing net longs = bullish bias'),
             ])),
+            ],
           ],
           const SizedBox(height: 20),
         ]),
@@ -399,6 +469,12 @@ class _DonutPainter extends CustomPainter {
 
   @override bool shouldRepaint(_DonutPainter old) => old.pct != pct;
 }
+
+
+
+
+
+
 
 
 

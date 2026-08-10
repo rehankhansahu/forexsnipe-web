@@ -96,7 +96,7 @@ class DataProvider extends ChangeNotifier {
     }
 
     final historySeries = <Map<String, dynamic>>[];
-    final startIdx = ncNet.length > 78 ? ncNet.length - 78 : 27;
+    final startIdx = 27; // show the fullest available history (up to ~3 years), not just a recent slice
     for (var i = startIdx; i < ncNet.length; i++) {
       final w = ncNet.sublist(0, i + 1);
       final wc = commNet.sublist(0, i + 1);
@@ -1020,6 +1020,7 @@ class DataProvider extends ChangeNotifier {
     super.dispose();
   }
 }
+
 
 
 

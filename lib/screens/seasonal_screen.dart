@@ -12,6 +12,7 @@ class SeasonalScreen extends StatefulWidget {
 
 class _SeasonalScreenState extends State<SeasonalScreen> {
   String _category = 'Commodities';
+  String _seasonalView = 'Overview';
   String? _pair;
   bool _loading = false;
   Map<int, Map<String, dynamic>> _data = {};
@@ -39,6 +40,40 @@ class _SeasonalScreenState extends State<SeasonalScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const SectionHeader(label: 'Historical Tendency', title: 'Seasonal', titleAccent: 'Analysis'),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: GestureDetector(
+              onTap: () => setState(() => _seasonalView = 'Overview'),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _seasonalView == 'Overview' ? AppColors.cyan.withOpacity(0.12) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: _seasonalView == 'Overview' ? AppColors.cyan : (isDark ? AppColors.navyBorder : AppColors.lightBorder)),
+                ),
+                child: Text('Overview', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+                    color: _seasonalView == 'Overview' ? AppColors.cyan : (isDark ? AppColors.mutedDark : AppColors.mutedLight))),
+              ),
+            )),
+            const SizedBox(width: 8),
+            Expanded(child: GestureDetector(
+              onTap: () => setState(() => _seasonalView = 'Index Chart'),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _seasonalView == 'Index Chart' ? AppColors.cyan.withOpacity(0.12) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: _seasonalView == 'Index Chart' ? AppColors.cyan : (isDark ? AppColors.navyBorder : AppColors.lightBorder)),
+                ),
+                child: Text('Index Chart', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+                    color: _seasonalView == 'Index Chart' ? AppColors.cyan : (isDark ? AppColors.mutedDark : AppColors.mutedLight))),
+              ),
+            )),
+          ]),
           const SizedBox(height: 16),
 
           SizedBox(
@@ -121,6 +156,7 @@ class _SeasonalScreenState extends State<SeasonalScreen> {
                   style: TextStyle(fontSize: 10.5, color: isDark ? AppColors.mutedDark : AppColors.mutedLight))),
             ])),
             const SizedBox(height: 14),
+            if (_seasonalView == 'Index Chart') ...[
             FutureBuilder<Map<String, dynamic>>(
               key: ValueKey('seasoncotidx_$_pair'),
               future: context.read<DataProvider>().getCotIndices(_pair!),
@@ -157,10 +193,21 @@ class _SeasonalScreenState extends State<SeasonalScreen> {
                           Text('Wil-Co Index (Hedgers)', textAlign: TextAlign.center, style: TextStyle(fontSize: 9, color: c(wilco))),
                         ])),
                       ]),
-                      if ((data['history'] as List?)?.isNotEmpty == true) ...[
+                      if (_seasonalView == 'Index Chart' && (data['history'] as List?)?.isNotEmpty == true) ...[
                         const SizedBox(height: 14),
-                        SizedBox(
-                          height: 150,
+                        Builder(builder: (context) {
+                        final history = data['history'] as List;
+                        String fmtDate(int i) {
+                          if (i < 0 || i >= history.length) return '';
+                          final raw = (history[i]['date'] as String?) ?? '';
+                          if (raw.length < 10) return '';
+                          final parts = raw.substring(0, 10).split('-');
+                          if (parts.length != 3) return '';
+                          return '${parts[1]}/${parts[2]}';
+                        }
+                        final labelInterval = (history.length / 4).ceilToDouble();
+                        return SizedBox(
+                          height: 180,
                           child: LineChart(
                             LineChartData(
                               minY: 0, maxY: 100,
@@ -169,27 +216,45 @@ class _SeasonalScreenState extends State<SeasonalScreen> {
                               titlesData: FlTitlesData(
                                 rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
                                 topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                                bottomTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                                bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 24, interval: labelInterval,
+                                    getTitlesWidget: (v, meta) => Padding(
+                                      padding: const EdgeInsets.only(top: 6),
+                                      child: Text(fmtDate(v.toInt()), style: TextStyle(fontSize: 8, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)),
+                                    ))),
                                 leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 30, interval: 25,
                                     getTitlesWidget: (v, meta) => Text(v.toInt().toString(), style: TextStyle(fontSize: 9, color: isDark ? AppColors.mutedDark : AppColors.mutedLight)))),
                               ),
                               borderData: FlBorderData(show: false),
-                              lineTouchData: const LineTouchData(enabled: false),
+                              lineTouchData: LineTouchData(
+                                enabled: true,
+                                touchTooltipData: LineTouchTooltipData(
+                                  getTooltipItems: (spots) => spots.map((s) {
+                                    final label = s.barIndex == 0 ? 'COT Index' : s.barIndex == 1 ? 'RSI 26w' : 'Wil-Co';
+                                    return LineTooltipItem('$label: ${s.y.toStringAsFixed(0)}%\n${fmtDate(s.x.toInt())}',
+                                        TextStyle(fontSize: 10, color: s.bar.color ?? Colors.white, fontWeight: FontWeight.w700));
+                                  }).toList(),
+                                ),
+                                getTouchedSpotIndicator: (barData, indicators) => indicators.map((i) => TouchedSpotIndicatorData(
+                                  FlLine(color: (isDark ? Colors.white : Colors.black).withOpacity(0.3), strokeWidth: 1, dashArray: [4, 4]),
+                                  FlDotData(show: true, getDotPainter: (spot, pct, bar, idx) => FlDotCirclePainter(radius: 3, color: bar.color ?? Colors.white, strokeWidth: 0)),
+                                )).toList(),
+                              ),
                               lineBarsData: [
                                 LineChartBarData(
-                                  spots: List.generate((data['history'] as List).length, (i) => FlSpot(i.toDouble(), ((data['history'] as List)[i]['cotIndex'] as double?) ?? 0)),
+                                  spots: List.generate(history.length, (i) => FlSpot(i.toDouble(), (history[i]['cotIndex'] as double?) ?? 0)),
                                   isCurved: false, color: AppColors.cyan, barWidth: 2, dotData: const FlDotData(show: false)),
                                 LineChartBarData(
-                                  spots: List.generate((data['history'] as List).length, (i) => FlSpot(i.toDouble(), ((data['history'] as List)[i]['cotRsi26'] as double?) ?? 0)),
+                                  spots: List.generate(history.length, (i) => FlSpot(i.toDouble(), (history[i]['cotRsi26'] as double?) ?? 0)),
                                   isCurved: false, color: AppColors.red, barWidth: 2, dotData: const FlDotData(show: false)),
                                 LineChartBarData(
-                                  spots: List.generate((data['history'] as List).length, (i) => FlSpot(i.toDouble(), ((data['history'] as List)[i]['wilcoIndex'] as double?) ?? 0)),
+                                  spots: List.generate(history.length, (i) => FlSpot(i.toDouble(), (history[i]['wilcoIndex'] as double?) ?? 0)),
                                   isCurved: false, color: AppColors.green, barWidth: 2, dotData: const FlDotData(show: false)),
                               ],
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
+                        );
+                      }),
+                      const SizedBox(height: 8),
                         Row(children: [
                           Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.cyan)),
                           const SizedBox(width: 4),
@@ -211,6 +276,8 @@ class _SeasonalScreenState extends State<SeasonalScreen> {
                 );
               },
             ),
+          ],
+            if (_seasonalView == 'Overview') ...[
             ...List.generate(12, (idx) {
               final m = idx + 1;
               final stat = _data[m];
@@ -260,6 +327,7 @@ class _SeasonalScreenState extends State<SeasonalScreen> {
                 ),
               );
             }),
+            ],
           ],
           const SizedBox(height: 20),
         ]),
@@ -267,5 +335,9 @@ class _SeasonalScreenState extends State<SeasonalScreen> {
     );
   }
 }
+
+
+
+
 
 

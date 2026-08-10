@@ -1,0 +1,12 @@
+[33mcommit 7c6423324f5fb944361922606267ea0f29ee900c[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: Ahmar Ali Murtaza <ahmaralimurtaza@gmail.com>
+Date:   Sun Aug 9 23:12:17 2026 +0400
+
+    Add COT Index/RSI/Wil-Co Index with historical line charts to COT and Seasonal tabs, fix WHEAT/WTI/SOYBEANS COT contract mismatches, add AI chat education
+
+ lib/screens/ai_screen.dart       |   4 [32m++[m
+ lib/screens/cot_screen.dart      | 120 [32m+++++++++++++++++++++++++++++++++++++++[m
+ lib/screens/seasonal_screen.dart |  93 [32m++++++++++++++++++++++++++++++[m
+ lib/services/api_service.dart    |  12 [32m++++[m
+ lib/services/data_provider.dart  | 104 [32m++++++++++++++++++++++++++++++++[m[31m-[m
+ 5 files changed, 331 insertions(+), 2 deletions(-)
