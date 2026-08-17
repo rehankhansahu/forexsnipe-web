@@ -99,31 +99,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
               const SectionHeader(label: 'FRED / Federal Reserve - CPI, NFP & FOMC', title: 'Calendar', titleAccent: ''),
-              const SizedBox(height: 10),
-              GestureDetector(
-                onTap: () async {
-                  await NotificationService().showNow(999999, 'ForexSnipe Test',
-                      'If you see this, notifications are working correctly on this device.');
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Test notification sent - check your notification shade')),
-                    );
-                  }
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.cyan.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.cyan.withOpacity(0.4)),
-                  ),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    const Icon(Icons.notifications_active_outlined, size: 16, color: AppColors.cyan),
-                    const SizedBox(width: 8),
-                    Text('Send Test Notification', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.cyan)),
-                  ]),
-                ),
-              ),
 
               // Category chips
               SizedBox(height: 40, child: ListView.separated(
@@ -347,6 +322,7 @@ class _DataCell extends StatelessWidget {
     ]));
   }
 }
+
 
 
 
