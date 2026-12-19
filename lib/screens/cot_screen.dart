@@ -297,10 +297,8 @@ class _CotScreenState extends State<CotScreen> {
                           if (parts.length != 3) return '';
                           return '${parts[1]}/${parts[2]}';
                         }
-                        final labelInterval = (history.length / 4).ceilToDouble();
-                        return SizedBox(
-                          height: 180,
-                          child: LineChart(
+                        final labelInterval = 8.0;
+                        return SingleChildScrollView(scrollDirection: Axis.horizontal, reverse: true, child: SizedBox(width: (history.length * 9.0).clamp(MediaQuery.of(context).size.width - 80, 5000.0).toDouble(), height: 180, child: LineChart(
                             LineChartData(
                               minY: 0, maxY: 100,
                               gridData: FlGridData(show: true, horizontalInterval: 25, drawVerticalLine: false,
@@ -343,6 +341,7 @@ class _CotScreenState extends State<CotScreen> {
                                   isCurved: false, color: AppColors.green, barWidth: 2, dotData: const FlDotData(show: false)),
                               ],
                             ),
+                          ),
                           ),
                         );
                       }),
@@ -469,6 +468,7 @@ class _DonutPainter extends CustomPainter {
 
   @override bool shouldRepaint(_DonutPainter old) => old.pct != pct;
 }
+
 
 
 

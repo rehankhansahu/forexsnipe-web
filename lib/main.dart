@@ -14,9 +14,6 @@ import 'screens/news_screen.dart';
 import 'screens/open_interest_screen.dart';
 import 'screens/sentiment_screen.dart';
 import 'screens/barchart_screen.dart';
-import 'screens/ai_screen.dart';
-import 'screens/sources_screen.dart';
-import 'screens/quiz_screen.dart';
 import 'screens/lot_calculator_screen.dart';
 import 'services/notification_service.dart';
 import 'screens/seasonal_screen.dart';
@@ -102,7 +99,6 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   final _tabs = const [
-    _Tab(icon: Icons.smart_toy_outlined,      label: 'AI Chat'),
     _Tab(icon: Icons.calculate_outlined,      label: 'Lot Calc'),
     _Tab(icon: Icons.people_alt,              label: 'COT'),
     _Tab(icon: Icons.calendar_month,          label: 'Calendar'),
@@ -110,19 +106,15 @@ class _HomeShellState extends State<HomeShell> {
     _Tab(icon: Icons.insights,                label: 'Seasonal'),
     _Tab(icon: Icons.bar_chart,                label: 'Open Int.'),
     _Tab(icon: Icons.sentiment_satisfied_alt, label: 'Sentiment'),
-    _Tab(icon: Icons.quiz_outlined,            label: 'Quiz'),
-    _Tab(icon: Icons.hub_outlined,            label: 'Sources'),
   ];
 
   final _screens = const [
-    AiScreen(), LotCalculatorScreen(), CotScreen(), CalendarScreen(), NewsScreen(), SeasonalScreen(), OpenInterestScreen(),
-    SentimentScreen(), QuizScreen(), SourcesScreen(),
-  ];
+    LotCalculatorScreen(), CotScreen(), CalendarScreen(), NewsScreen(), SeasonalScreen(), OpenInterestScreen(),
+    SentimentScreen(), ];
 
   final _titles = const [
-    'AI Analyst', 'Lot Calculator', 'COT Report', 'Economic Calendar', 'Market News', 'Seasonal Analysis', 'Open Interest',
-    'Sentiment', 'Trading Quiz', 'Data Sources',
-  ];
+    'Lot Calculator', 'COT Report', 'Economic Calendar', 'Market News', 'Seasonal Analysis', 'Open Interest',
+    'Sentiment', ];
 
   @override
   Widget build(BuildContext context) {
@@ -261,6 +253,7 @@ class _Tab {
   final String label;
   const _Tab({required this.icon, required this.label});
 }
+
 
 
 

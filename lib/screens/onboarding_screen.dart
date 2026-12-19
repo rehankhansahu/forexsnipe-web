@@ -54,27 +54,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       ],
     ),
     _OnboardPage(
-      emoji: '\u{1F916}',
-      title: 'AI Sniper Analyst\n& Sentiment Tools',
+      emoji: '\u{1F4CA}',
+      title: 'Retail Sentiment\nTools',
       color: AppColors.red,
       points: [
-        '\u{2705}  Ask AI anything about forex,\n      stocks, crypto or COT data',
-        '\u{2705}  Retail sentiment for all categories\n      \u{2014} Myfxbook, IG, CME, Finviz',
+        '\u{2705}  Live retail trader sentiment via\n      Myfxbook where covered',
+        '\u{2705}  Falls back to COT-derived or momentum\n      data, always clearly labeled',
         '\u{2705}  Extreme positioning alerts\n      (75%+ long/short warnings)',
-        '\u{2705}  Dark & Light mode toggle\n      saved across sessions',
-        '\u{2705}  In-app browser \u{2014} no switching\n      apps to read source sites',
-      ],
-    ),
-    _OnboardPage(
-      emoji: '\u{1F9E0}',
-      title: 'Trading Quiz\nTest Your Skills',
-      color: Color(0xFFFF9800),
-      points: [
-        '\u{2705}  170 unique questions across\n      Easy, Medium & Hard levels',
-        '\u{2705}  Easy: candlestick & chart basics\n      Medium: advanced patterns & indicators',
-        '\u{2705}  Hard: prop firms, brokers, risk\n      management & Smart Money Concepts',
-        '\u{2705}  Instant feedback with explanations\n      after every answer',
-        '\u{2705}  Fully offline \u{2014} works with\n      zero internet connection',
       ],
     ),
     _OnboardPage(
@@ -390,6 +376,7 @@ class _OnboardPage {
     required this.points,
   });
 }
+
 
 
 
