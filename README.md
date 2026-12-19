@@ -1,100 +1,74 @@
 # 🎯 ForexSnipe
 
-**AI-Powered Forex Market Intelligence App**
+**Smart Market Intelligence Web App (PWA)**
 
-ForexSnipe is a professional Flutter Android app that provides
-real-time market data for Forex, Stocks, Crypto, Indices,
-Commodities and Futures — all in one place.
+ForexSnipe is a responsive web application providing market intelligence across **Forex**, **Indices**, **Stocks**, **Crypto**, **Commodities**, and **Futures**.
 
 ---
 
-## 📱 Features
+## ✨ Features
 
-- 💱 **Live Prices** — Forex, Stocks, Crypto, Indices, Commodities, Futures
-- 📊 **COT Report** — Real CFTC.gov institutional positioning data
-- 📅 **Economic Calendar** — High-impact events with impact filters
-- 📰 **Market News** — AI sentiment analysis from multiple sources
-- 😊 **Sentiment** — Retail trader positioning (contrarian indicator)
-- 📈 **Barchart** — Direct COT chart links
-- 🤖 **Forex Sniper AI** — AI market analyst chatbot
-- 🌐 **Data Sources** — In-app browser for all sources
+- 🧮 **Lot Calculator** — Position sizing for Forex & Commodities (pips or Entry → SL → TP price mode with R:R ratio, live or manual pip value)
+- 📊 **COT Report** — Official CFTC.gov institutional positioning with donut chart, breakdown bars, and 3-year COT Index / RSI / Wil-Co history chart
+- 📅 **Economic Calendar** — FRED / Federal Reserve releases (CPI, NFP, FOMC) with category, date, and impact filters
+- 📰 **Market News** — Aggregated RSS feeds from BBC, CNBC, MarketWatch, CoinDesk, FXStreet, Kitco, OilPrice & more with keyword sentiment tagging
+- 📈 **Seasonal Analysis** — ~13–15 years of monthly historical returns from Yahoo Finance with COT Index overlay
+- 📉 **Open Interest** — CFTC open interest rankings with non-commercial long/short splits
+- 😊 **Market Sentiment** — Retail trader positioning (Myfxbook when configured, CFTC COT / Momentum fallback) with extreme bias warnings
+- 🌓 **Dark & Light Themes**, in-app/browser alerts, URL routing, and installable PWA support
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **Framework:** Flutter (Dart)
-- **State Management:** Provider
-- **Data Sources:**
-    - ExchangeRate API (Forex)
-    - CoinGecko (Crypto)
-    - Yahoo Finance (Stocks, Indices, Futures)
-    - Finnhub (News, Calendar)
-    - CFTC.gov (COT Data)
-    - NewsAPI, Mediastack (News)
+- **Frontend:** React 18, Vite 6, TypeScript, Tailwind CSS, Recharts, Lucide Icons, React Router
+- **Backend Proxy:** Node.js, Express (`server/index.js`) with TTL caching & background refresh worker
+- **Data Sources:** Frankfurter / ExchangeRate-API (Forex), Binance (Crypto), Yahoo Finance (Indices, Commodities, Futures, Seasonality), CFTC.gov (COT & Open Interest), FRED (Calendar), RSS Feeds (News), Myfxbook (optional Sentiment)
 
 ---
 
-## 📦 Installation
+## 📦 Getting Started
 
 ### Prerequisites
-- Flutter SDK 3.0+
-- Android Studio
-- Android device or emulator
+- Node.js 18+
 
-### Setup
+### Install
+```bash
+npm install
+```
 
-1. Clone the repository
-   git clone https://github.com/YOUR_USERNAME/ForexSnipe.git
-   cd ForexSnipe
+### Environment Variables (Optional)
+The app works out of the box using free public APIs. To enable live FRED calendar events, CurrencyFreaks rates, or Myfxbook sentiment, copy `server/.env.example` to `server/.env` and add your keys:
+- `FRED_API_KEY`
+- `CURRENCY_FREAKS_KEY`
+- `GOLD_API_KEY`
+- `TIINGO_KEY`
+- `FINNHUB_KEY`
+- `MYFXBOOK_EMAIL` / `MYFXBOOK_PASSWORD`
 
-2. Install dependencies
-   flutter pub get
+### Run in Development (two terminals)
+```bash
+# Terminal 1 — Backend API proxy (http://localhost:3001)
+npm run server
 
-3. Add your API keys
-   Create lib/services/api_keys.dart with your keys
-   See api_keys.example.dart for format
+# Terminal 2 — Vite dev server (http://localhost:5173)
+npm run dev
+```
 
-4. Run the app
-   flutter run
-
----
-
-## 🔑 API Keys Required
-
-Sign up for free at these services:
-
-| Service | URL | Free Tier |
-|---|---|---|
-| Finnhub | finnhub.io | 60 req/min |
-| Alpha Vantage | alphavantage.co | 25 req/day |
-| NewsAPI | newsapi.org | 100 req/day |
-| Mediastack | mediastack.com | 500 req/month |
-| Tiingo | tiingo.com | 500 req/day |
+### Build & Run Production
+```bash
+npm run build
+npm start
+```
+Open `http://localhost:3001`.
 
 ---
 
-## 📸 Screenshots
-
-Coming soon...
-
----
-
-## 👨‍💻 Developer
-
-**Ahmar Ali Murtaza**
-BS Software Engineering — SP24-BSE-003
-COMSATS University Islamabad, Vehari Campus
-
----
-
-## 📄 License
-
-MIT License — See LICENSE file
+## 📚 Documentation
+- [ANALYSIS.md](ANALYSIS.md) — Original Dart codebase analysis
+- [MIGRATION.md](MIGRATION.md) — Web migration notes & API replacement table
 
 ---
 
 ## ⚠️ Disclaimer
-
-ForexSnipe is for educational purposes only.
-Not financial advice. Trade at your own risk.
+ForexSnipe is for educational purposes only. Not financial advice. Trade at your own risk.

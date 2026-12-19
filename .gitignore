@@ -1,61 +1,19 @@
-# API Keys — Never push to GitHub
+# API Keys & Secrets — Never push to GitHub
 .env
-*.jks
-*.keystore
-key.properties
-lib/services/api_keys.dart
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
-
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
-.idea/
-
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-/coverage/
-
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-
-dart_define.json
-
-# Web conversion
-node_modules/
-dist/
-server/.env
-server/node_modules/
 .env.local
 .env.*.local
+server/.env
+dart_define.json
+
+# Dependencies & Build Output
+node_modules/
+server/node_modules/
+dist/
+coverage/
+
+# Logs & OS / Editor files
+*.log
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
