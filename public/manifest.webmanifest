@@ -1,0 +1,17 @@
+{
+  "name": "ForexSnipe",
+  "short_name": "ForexSnipe",
+  "description": "Smart Market Intelligence for Forex, Stocks, Crypto, Indices, Commodities & Futures",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06080E",
+  "theme_color": "#0A0F1E",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
